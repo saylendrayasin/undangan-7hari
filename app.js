@@ -16,7 +16,7 @@ const CONFIG = {
   maxStored: 200,
   // Doa yang selalu tampil paling bawah, dari keluarga.
   seedMessages: [
-    { name: 'Keluarga Yasin', text: 'Semoga Allah menempatkanmu di tempat terbaik di sisi-Nya, Dek.' },
+    { name: 'Ayah & Ibu', text: 'Semoga Allah menempatkanmu di tempat terbaik di sisi-Nya, Nak.' },
     { name: 'Sahabat', text: 'Al-Fatihah. Semoga keluarga yang ditinggalkan diberi kesabaran.' }
   ]
 };

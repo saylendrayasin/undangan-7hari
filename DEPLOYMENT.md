@@ -1,6 +1,6 @@
 # Panduan Deploy — Undangan Tahlil 7 Hari
 
-Alur yang dipakai: **edit di komputer → `git push` → Vercel deploy otomatis.**
+Alur yang dipakai: **edit di komputer →** `git push` **→ Vercel deploy otomatis.**
 Semua urusan Vercel dikerjakan lewat web dashboard, tanpa CLI.
 
 Terminal hanya dipakai untuk `git push`. Sisanya klik-klik di browser.
@@ -13,7 +13,9 @@ Total sekitar 15 menit. Semua gratis, tidak ada yang butuh kartu kredit.
 
 - [ ] Akun **GitHub** → [github.com/signup](https://github.com/signup)
 - [ ] Akun **Vercel** → [vercel.com/signup](https://vercel.com/signup) — pilih
-      **Continue with GitHub** supaya keduanya langsung tersambung
+  ```
+  **Continue with GitHub** supaya keduanya langsung tersambung
+  ```
 
 ---
 
@@ -28,7 +30,9 @@ menyambungkannya ke GitHub.
 - [ ] Repository name: `undangan-7hari` (bebas)
 - [ ] Pilih **Private** (disarankan — Vercel tetap bisa mengimpornya)
 - [ ] **JANGAN** centang "Add a README file", "Add .gitignore", atau license.
-      Repo harus kosong, karena isinya sudah ada di komputer
+  ```
+  Repo harus kosong, karena isinya sudah ada di komputer
+  ```
 - [ ] **Create repository**
 
 **Di terminal**, dari dalam folder project ini — ganti `USERNAME` dengan
@@ -51,8 +55,10 @@ Semua lewat web.
 
 - [ ] Buka [vercel.com/new](https://vercel.com/new)
 - [ ] Di daftar repo, cari `undangan-7hari` → **Import**
-      (kalau repo tidak muncul, klik **Adjust GitHub App Permissions** dan beri
-      akses ke repo itu)
+  ```
+  (kalau repo tidak muncul, klik **Adjust GitHub App Permissions** dan beri
+  akses ke repo itu)
+  ```
 - [ ] **Framework Preset: Other**
 - [ ] **Build Command**: biarkan kosong
 - [ ] **Output Directory**: biarkan kosong
@@ -66,7 +72,7 @@ Tunggu sekitar 20 detik.
 > Situs sudah hidup dan bisa dibagikan. Buku tamu masih mode lokal — tiap orang
 > hanya melihat kirimannya sendiri — sampai Langkah 4 selesai.
 
-**Mulai sekarang, setiap `git push` ke branch `main` otomatis deploy ke produksi.**
+**Mulai sekarang, setiap** `git push` **ke branch** `main` **otomatis deploy ke produksi.**
 Tidak perlu klik apa pun lagi di Vercel untuk perubahan isi halaman.
 
 ---
@@ -78,12 +84,17 @@ Tanpa ini, link yang dibagikan tampil polos tanpa foto dan judul.
 - [ ] Buka `index.html`, cari dua baris ini di bagian atas:
 
 ```html
-<meta property="og:url"   content="https://undangan-7hari.vercel.app/" />
-<meta property="og:image" content="https://undangan-7hari.vercel.app/assets/foto-almarhum.jpg" />
+<meta property="og:url" content="https://undangan-7hari.vercel.app/" />
+<meta
+  property="og:image"
+  content="https://undangan-7hari.vercel.app/assets/foto-almarhum.jpg"
+/>
 ```
 
 - [ ] Ganti `https://undangan-7hari.vercel.app` dengan URL asli dari Langkah 2.
-      Harus URL lengkap — path relatif tidak dibaca WhatsApp
+  ```
+  Harus URL lengkap — path relatif tidak dibaca WhatsApp
+  ```
 - [ ] Simpan, lalu:
 
 ```bash
@@ -111,30 +122,36 @@ Semua lewat web.
 - [ ] Region: **Singapore** (paling dekat dengan tamu di Indonesia)
 - [ ] Saat ditanya project mana yang disambungkan, pilih project undangan ini
 - [ ] Selesai — Vercel otomatis menambahkan `KV_REST_API_URL` dan
-      `KV_REST_API_TOKEN` ke project
+  ```
+  `KV_REST_API_TOKEN` ke project
+  ```
 
 **Lalu wajib redeploy:**
 
 - [ ] Tab **Deployments** → titik tiga (⋯) pada deploy paling atas → **Redeploy**
-      → konfirmasi **Redeploy**
+  ```
+  → konfirmasi **Redeploy**
+  ```
 
 Env var hanya dibaca oleh deployment baru. Deployment lama tetap tidak melihat
 kredensial Upstash — ini langkah yang paling sering terlewat.
 
 - [ ] Uji: buka situs, kirim satu doa, lalu buka situs dari HP lain.
-      Doa itu harus terlihat
+  ```
+  Doa itu harus terlihat
+  ```
 
 Kalau di bawah form masih tertulis "Tersimpan di perangkat ini (server belum
 tersambung)", berarti redeploy belum jalan atau belum selesai.
 
 ### Batas gratis Upstash
 
-| Batas | Nilai |
-|---|---|
-| Ukuran data | 256 MB |
-| Perintah / bulan | 500.000 |
-| Perintah / hari | 10.000 |
-| Bandwidth / bulan | 10 GB |
+| Batas             | Nilai   |
+| ----------------- | ------- |
+| Ukuran data       | 256 MB  |
+| Perintah / bulan  | 500.000 |
+| Perintah / hari   | 10.000  |
+| Bandwidth / bulan | 10 GB   |
 
 Satu tamu membuka halaman = 1 perintah. Satu kiriman doa = 3 perintah. Ribuan
 tamu tidak akan mendekati batas. Kalau batas harian terlampaui, perintah
@@ -154,18 +171,20 @@ Salin hasilnya. Ini seperti password — jangan dibagikan, jangan di-commit.
 
 - [ ] Dashboard Vercel → project → **Settings** → **Environment Variables**
 - [ ] **Add New**:
-      - Key: `ADMIN_TOKEN`
-      - Value: token dari perintah di atas
-      - Environments: centang **Production**, **Preview**, **Development**
+  ```
+  - Key: `ADMIN_TOKEN`
+  - Value: token dari perintah di atas
+  - Environments: centang **Production**, **Preview**, **Development**
+  ```
 - [ ] **Save**
 - [ ] **Redeploy** lagi (sama seperti Langkah 4)
 
 ### Dua rahasia yang berbeda — jangan tertukar
 
-| | Asalnya | Siapa yang menentukan |
-|---|---|---|
-| `KV_REST_API_URL` + `KV_REST_API_TOKEN` | Upstash | **Diberikan** — terisi otomatis oleh integrasi Vercel |
-| `ADMIN_TOKEN` | — | **Anda karang sendiri.** Tidak ada di Upstash, tidak ada hubungannya dengan Redis |
+|                                         | Asalnya | Siapa yang menentukan                                                             |
+| --------------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `KV_REST_API_URL` + `KV_REST_API_TOKEN` | Upstash | **Diberikan** — terisi otomatis oleh integrasi Vercel                             |
+| `ADMIN_TOKEN`                           | —       | **Anda karang sendiri.** Tidak ada di Upstash, tidak ada hubungannya dengan Redis |
 
 ### Cara memakainya
 
@@ -254,16 +273,16 @@ perbarui dua meta `og:` di Langkah 3.
 
 ## Kalau ada yang tidak beres
 
-| Gejala | Penyebab tersering |
-|---|---|
-| Repo tidak muncul di Vercel saat import | Klik **Adjust GitHub App Permissions**, beri akses ke repo itu |
-| `git push` ditolak | Remote salah ketik — cek dengan `git remote -v` |
-| "Tersimpan di perangkat ini" masih muncul | Belum **Redeploy** setelah menyambungkan Upstash |
-| Tombol Hapus menjawab "Moderasi belum aktif" | `ADMIN_TOKEN` belum diisi, atau belum redeploy |
-| `/admin` menjawab "Token moderator salah" | Token salah salin — perhatikan spasi di ujung |
-| Link WhatsApp tanpa foto | Meta `og:` masih domain contoh, atau cache WhatsApp |
-| Foto tidak muncul | Nama file bukan `assets/foto-almarhum.jpg` |
-| Hitung mundur 00:00:00:00 | `CONFIG.eventISO` sudah lewat — normal, halaman ganti ke pesan "sedang berlangsung" |
+| Gejala                                       | Penyebab tersering                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Repo tidak muncul di Vercel saat import      | Klik **Adjust GitHub App Permissions**, beri akses ke repo itu                      |
+| `git push` ditolak                           | Remote salah ketik — cek dengan `git remote -v`                                     |
+| "Tersimpan di perangkat ini" masih muncul    | Belum **Redeploy** setelah menyambungkan Upstash                                    |
+| Tombol Hapus menjawab "Moderasi belum aktif" | `ADMIN_TOKEN` belum diisi, atau belum redeploy                                      |
+| `/admin` menjawab "Token moderator salah"    | Token salah salin — perhatikan spasi di ujung                                       |
+| Link WhatsApp tanpa foto                     | Meta `og:` masih domain contoh, atau cache WhatsApp                                 |
+| Foto tidak muncul                            | Nama file bukan `assets/foto-almarhum.jpg`                                          |
+| Hitung mundur 00:00:00:00                    | `CONFIG.eventISO` sudah lewat — normal, halaman ganti ke pesan "sedang berlangsung" |
 
 Untuk melihat error server: Vercel → project → tab **Logs**, lalu buka halaman
 yang bermasalah sambil memperhatikan log yang muncul.
