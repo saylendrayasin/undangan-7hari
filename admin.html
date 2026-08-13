@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Moderasi Doa — Undangan Tahlil 7 Hari</title>
+
+<style>
+  :root {
+    --ink: #22302A; --ink-soft: #4B5852; --ink-mute: #5B6660;
+    --cream: #F7F3EB; --paper: #FFFDF8; --gold: #B08D57; --gold-mute: #8E7B5E;
+    --danger: #8C3A2B;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; padding: clamp(20px, 5vw, 48px);
+    background: var(--cream); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: .02em; }
+  .sub { margin: 0 0 28px; font-size: 14px; color: var(--ink-mute); }
+
+  .panel {
+    background: var(--paper); border: 1px solid rgba(176,141,87,.35);
+    padding: 18px; margin-bottom: 22px;
+  }
+  label { display: block; font-size: 12px; letter-spacing: .1em;
+          text-transform: uppercase; color: var(--gold-mute); margin-bottom: 8px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type="password"] {
+    flex: 1 1 240px; min-height: 44px; padding: 0 12px; font-size: 15px;
+    border: 1px solid rgba(34,48,42,.2); background: #fff; color: var(--ink);
+  }
+  button {
+    min-height: 44px; padding: 0 20px; border: none; cursor: pointer;
+    background: #1B2721; color: #EFE9DC; font-size: 13px;
+    letter-spacing: .12em; text-transform: uppercase; font-family: inherit;
+  }
+  button:hover:not([disabled]) { background: #2A3A32; }
+  button[disabled] { opacity: .55; cursor: not-allowed; }
+  button.danger { background: transparent; color: var(--danger);
+                  border: 1px solid rgba(140,58,43,.45); letter-spacing: .06em; }
+  button.danger:hover:not([disabled]) { background: rgba(140,58,43,.08); }
+
+  .status { margin: 14px 0 0; font-size: 14px; }
+  .status.error { color: var(--danger); }
+  .status[hidden] { display: none; }
+
+  .bar { display: flex; justify-content: space-between; align-items: baseline;
+         gap: 12px; margin-bottom: 12px; font-size: 13px; color: var(--gold-mute); }
+
+  .item { background: var(--paper); border: 1px solid rgba(176,141,87,.3);
+          padding: 14px 16px; margin-bottom: 10px;
+          display: flex; gap: 16px; align-items: flex-start; }
+  .item__body { flex: 1; min-width: 0; }
+  .item__name { font-weight: 600; font-size: 15px; }
+  .item__time { font-size: 12px; color: var(--ink-mute); margin-left: 8px; font-weight: 400; }
+  .item__text { font-size: 14px; color: var(--ink-soft); white-space: pre-wrap;
+                overflow-wrap: anywhere; margin-top: 4px; }
+  .item--seed { opacity: .6; }
+  .item__note { font-size: 12px; color: var(--ink-mute); font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Moderasi Doa &amp; Ucapan</h1>
+  <p class="sub">Hapus kiriman yang tidak pantas. Halaman ini tidak ditautkan dari undangan dan tidak diindeks mesin pencari.</p>
+
+  <div class="panel">
+    <label for="token">Token moderator</label>
+    <div class="row">
+      <input type="password" id="token" placeholder="Tempel ADMIN_TOKEN di sini" autocomplete="current-password" />
+      <button id="unlock" type="button">Buka</button>
+      <button id="reload" type="button">Muat Ulang</button>
+    </div>
+    <p class="status" id="status" hidden></p>
+  </div>
+
+  <div class="bar">
+    <span id="count">—</span>
+    <span>Terbaru di atas</span>
+  </div>
+
+  <div id="list"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = 'undangan-admin-token';
+
+let token = sessionStorage.getItem(KEY) || '';
+if (token) $('token').value = token;
+
+function setStatus(text, isError) {
+  $('status').textContent = text || '';
+  $('status').hidden = !text;
+  $('status').classList.toggle('error', Boolean(isError));
+}
+
+function formatTime(ts) {
+  if (!ts) return '';
+  try {
+    return new Date(ts).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch (e) { return ''; }
+}
+
+async function load() {
+  setStatus('Memuat…');
+  try {
+    const res = await fetch('/api/doa', { headers: { Accept: 'application/json' } });
+    const data = await res.json();
+
+    if (!data.configured) {
+      setStatus('Upstash belum tersambung, jadi belum ada doa tersimpan di server.', true);
+      $('list').replaceChildren();
+      $('count').textContent = '—';
+      return;
+    }
+
+    render(data.messages || []);
+    setStatus('');
+  } catch (e) {
+    setStatus('Gagal memuat daftar doa.', true);
+  }
+}
+
+function render(messages) {
+  $('count').textContent = messages.length + ' doa tersimpan';
+
+  $('list').replaceChildren(...messages.map((m) => {
+    const item = document.createElement('div');
+    item.className = 'item';
+
+    const body = document.createElement('div');
+    body.className = 'item__body';
+
+    const name = document.createElement('div');
+    name.className = 'item__name';
+    name.textContent = m.name;
+
+    const time = document.createElement('span');
+    time.className = 'item__time';
+    time.textContent = formatTime(m.ts);
+    name.append(time);
+
+    const text = document.createElement('div');
+    text.className = 'item__text';
+    text.textContent = m.text;
+
+    body.append(name, text);
+    item.append(body);
+
+    if (m.id) {
+      const btn = document.createElement('button');
+      btn.className = 'danger';
+      btn.type = 'button';
+      btn.textContent = 'Hapus';
+      btn.addEventListener('click', () => remove(m, btn));
+      item.append(btn);
+    } else {
+      const note = document.createElement('span');
+      note.className = 'item__note';
+      note.textContent = 'tanpa id';
+      item.append(note);
+    }
+
+    return item;
+  }));
+}
+
+async function remove(message, btn) {
+  if (!token) { setStatus('Isi token moderator dulu, lalu tekan Buka.', true); return; }
+  if (!confirm('Hapus doa dari "' + message.name + '"?')) return;
+
+  btn.disabled = true;
+  setStatus('Menghapus…');
+
+  try {
+    const res = await fetch('/api/doa', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ id: message.id })
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      setStatus(data.error || 'Gagal menghapus.', true);
+      btn.disabled = false;
+      return;
+    }
+
+    setStatus('Terhapus.');
+    load();
+  } catch (e) {
+    setStatus('Tidak dapat terhubung ke server.', true);
+    btn.disabled = false;
+  }
+}
+
+$('unlock').addEventListener('click', () => {
+  token = $('token').value.trim();
+  sessionStorage.setItem(KEY, token);
+  setStatus(token ? 'Token disimpan untuk sesi ini.' : 'Token dikosongkan.');
+});
+
+$('reload').addEventListener('click', load);
+
+load();
+</script>
+</body>
+</html>

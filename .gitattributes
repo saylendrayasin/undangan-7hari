@@ -1,0 +1,5 @@
+# Simpan semua file teks dengan akhir baris LF di repo,
+# supaya diff tidak penuh perubahan palsu saat diedit di Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
