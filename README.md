@@ -28,7 +28,14 @@ npx serve .
 Tampilan, hitung mundur, dan tombol kalender jalan normal. Buku tamu otomatis
 jatuh ke mode lokal (tersimpan di browser sendiri) karena `/api/doa` belum hidup.
 
-**Lengkap dengan API dan Redis sungguhan:**
+Yang bisa diuji: seluruh tampilan, hitung mundur, tombol kalender. Buku tamu
+jalan mode lokal karena `/api/doa` butuh env var Upstash yang adanya di Vercel.
+
+**Untuk menguji buku tamu**, cara paling praktis adalah push ke branch lain dan
+memakai Preview URL dari Vercel — tidak perlu menyiapkan apa pun di lokal.
+
+<details>
+<summary>Kalau tetap ingin menjalankan API di lokal (opsional, butuh Vercel CLI)</summary>
 
 ```bash
 npm i -g vercel
@@ -38,12 +45,10 @@ vercel env pull        # menulis ke .env.local
 vercel dev
 ```
 
-`vercel dev` menjalankan halaman **dan** `api/doa.js` di `http://localhost:3000`,
-persis seperti di produksi. Lakukan setelah Upstash disambungkan
-(lihat [`DEPLOYMENT.md`](./DEPLOYMENT.md) Langkah 3).
-
-Belum punya project Vercel? Salin `.env.example` jadi `.env.local` dan isi
-sendiri — lihat komentar di dalamnya.
+`vercel dev` menjalankan halaman **dan** `api/doa.js` di `http://localhost:3000`.
+Tanpa project Vercel, salin `.env.example` jadi `.env.local` dan isi sendiri —
+lihat komentar di dalamnya.
+</details>
 
 ## Dua mode buku tamu
 
