@@ -1,4 +1,4 @@
-# Panduan Deploy — Undangan Tahlil 7 Hari
+# Panduan Deploy — Undangan Tahlil 40 Hari
 
 Alur yang dipakai: **edit di komputer →** `git push` **→ Vercel deploy otomatis.**
 Semua urusan Vercel dikerjakan lewat web dashboard, tanpa CLI.
@@ -248,8 +248,16 @@ produksinya — jauh lebih praktis daripada menyiapkan API di lokal.
 **Kalau saya redeploy, doa yang sudah masuk hilang tidak?**
 Tidak. Doa tersimpan di Upstash, database terpisah yang tidak ikut ter-deploy.
 Redeploy, rollback, bahkan menghapus deployment lama tidak menyentuhnya. Yang
-menghapus data hanya: menghapus database Upstash-nya, menghapus lewat `/admin`,
-atau mengubah nilai `KEY` di `api/doa.js`.
+menghapus data hanya: menghapus database Upstash-nya, atau tombol Hapus /
+Kosongkan Data di `/admin`. Mengganti `CURRENT` di `api/doa.js` tidak menghapus
+apa pun — data lama tetap ada di kuncinya dan bisa diunduh dari `/admin`.
+
+**Saya lupa token Upstash / ADMIN_TOKEN, bagaimana?**
+Token Upstash tidak perlu diingat: sudah tersimpan di Vercel dan dipakai
+otomatis oleh `/api/doa`. Untuk melihatnya, buka project di Vercel →
+**Settings → Environment Variables** → klik ikon mata. `ADMIN_TOKEN` (yang
+ditempel di `/admin`) juga ada di sana. Kalau ingin ganti, edit nilainya lalu
+**Redeploy** supaya nilai baru terpakai.
 
 **Kalau saya ubah teks undangan, doa ikut ter-reset?**
 Tidak. Isi halaman dan isi buku tamu benar-benar terpisah.

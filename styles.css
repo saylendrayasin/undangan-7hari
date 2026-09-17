@@ -232,15 +232,13 @@ input, textarea, button { font-family: inherit; }
   width: min(320px, 80vw);
 }
 
-/* Garis kubah. Kotaknya 14px lebih besar dari foto di kiri, kanan, dan atas.
-   Karena radius 999px sama-sama dijepit jadi setengah lebar masing-masing
-   kotak, titik pusat kedua lengkungan berimpit — garis ini jatuh persis
-   14px di luar lengkungan foto. */
+/* Garis kubah, 14px di luar foto; berhenti 26px sebelum dasar foto
+   karena bagian bawah foto memudar. */
 .profile__arch {
   position: absolute;
-  inset: -14px -14px 0;
-  border: 1px solid rgba(176, 141, 87, .38);
-  border-radius: 999px 999px 0 0;
+  inset: -14px -14px 26px;
+  border: 1px solid rgba(176, 141, 87, .32);
+  border-radius: 220px 220px 0 0;
   border-bottom: none;
   pointer-events: none;
 }
@@ -250,13 +248,10 @@ input, textarea, button { font-family: inherit; }
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  /* Foto sudah dipotong 4:5 dengan wajah di tengah, jadi tidak ada
-     bagian yang terbuang. Ganti nilai ini kalau memasang foto
-     dengan rasio berbeda. */
-  object-position: 50% 50%;
+  object-position: 50% 38%;
   display: block;
-  /* Fotonya sendiri berbentuk kubah, bukan kotak di balik garis lengkung. */
-  border-radius: 999px 999px 0 0;
+  /* Bentuk kubah, nada sepia, dan tepi bawah yang memudar sudah ada di
+     PNG-nya (latar transparan), jadi tidak perlu border-radius/filter. */
 }
 
 .profile__body {
@@ -361,6 +356,7 @@ input, textarea, button { font-family: inherit; }
 .event__value--tight { line-height: 1.25; }
 
 .event__note { font-size: 14px; color: rgba(239, 233, 220, .7); }
+.event__note--address { line-height: 1.5; }
 
 .event__actions {
   display: flex;

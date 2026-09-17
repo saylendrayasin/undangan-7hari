@@ -12,15 +12,22 @@
    configured:false — halaman lalu jatuh ke localStorage, jadi
    tampilan tidak pernah rusak saat dev.
 
-   Moderasi (hapus doa) lewat DELETE, butuh env var ADMIN_TOKEN.
-   Dipakai oleh halaman /admin.
+   Moderasi lewat halaman /admin, butuh env var ADMIN_TOKEN:
+     GET    ?all=1&set=<id>        semua doa satu dataset (untuk ekspor)
+     DELETE { id, set }            hapus satu doa
+     DELETE { clear: true, set }   kosongkan satu dataset
    ────────────────────────────────────────────────────────────── */
 
 const crypto = require('crypto');
 
-// Mengubah KEY berarti memulai buku tamu dari kosong.
-// Data lama tidak hilang, hanya tidak lagi dibaca.
-const KEY = 'doa:anugerah-7hari';
+// Tiap acara punya kunci sendiri. CURRENT = yang dibaca & ditulis
+// halaman undangan; sisanya hanya bisa diekspor/dikosongkan dari /admin.
+const DATASETS = {
+  '40hari': 'doa:anugerah-40hari',
+  '7hari': 'doa:anugerah-7hari'
+};
+const CURRENT = '40hari';
+const KEY = DATASETS[CURRENT];
 const RL_PREFIX = 'rl:doa:';
 
 const MAX_STORED = 500;   // doa tersimpan di Redis
@@ -93,6 +100,27 @@ function isModerator(req) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function datasetKey(value) {
+  const set = typeof value === 'string' && value ? value : CURRENT;
+  return Object.prototype.hasOwnProperty.call(DATASETS, set) ? DATASETS[set] : null;
+}
+
+function readBody(req) {
+  return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+}
+
+function denyModerator(req, res) {
+  if (!ADMIN_TOKEN) {
+    res.status(503).json({ error: 'Moderasi belum aktif: env var ADMIN_TOKEN belum diisi.' });
+    return true;
+  }
+  if (!isModerator(req)) {
+    res.status(401).json({ error: 'Token moderator salah.' });
+    return true;
+  }
+  return false;
+}
+
 /* ── Handler ─────────────────────────────────────────────────── */
 
 module.exports = async (req, res) => {
@@ -105,12 +133,29 @@ module.exports = async (req, res) => {
 
   try {
     if (req.method === 'GET') {
+      const query = req.query || {};
+
+      // Ekspor admin: semua doa dari dataset yang dipilih.
+      if (query.all) {
+        if (denyModerator(req, res)) return;
+        const key = datasetKey(query.set);
+        if (!key) return res.status(400).json({ error: 'Dataset tidak dikenal.' });
+        const [rows] = await pipeline([['LRANGE', key, 0, -1]]);
+        return res.status(200).json({
+          configured: true,
+          set: query.set || CURRENT,
+          datasets: Object.keys(DATASETS),
+          current: CURRENT,
+          messages: parseList(rows)
+        });
+      }
+
       const [rows] = await pipeline([['LRANGE', KEY, 0, MAX_RETURNED - 1]]);
       return res.status(200).json({ configured: true, messages: parseList(rows) });
     }
 
     if (req.method === 'POST') {
-      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      const body = readBody(req);
 
       // Honeypot: bot mengisi semua field, manusia tidak melihat yang ini.
       if (clean(body.website, 100)) {
@@ -143,21 +188,24 @@ module.exports = async (req, res) => {
       return res.status(201).json({ ok: true, message });
     }
 
-    // Moderasi: hapus satu doa. Dipakai halaman /admin.
+    // Moderasi: hapus satu doa, atau kosongkan satu dataset.
     if (req.method === 'DELETE') {
-      if (!ADMIN_TOKEN) {
-        return res.status(503).json({ error: 'Moderasi belum aktif: env var ADMIN_TOKEN belum diisi.' });
-      }
-      if (!isModerator(req)) {
-        return res.status(401).json({ error: 'Token moderator salah.' });
+      if (denyModerator(req, res)) return;
+
+      const body = readBody(req);
+      const key = datasetKey(body.set);
+      if (!key) return res.status(400).json({ error: 'Dataset tidak dikenal.' });
+
+      if (body.clear === true) {
+        const [removed] = await pipeline([['DEL', key]]);
+        return res.status(200).json({ ok: true, cleared: Number(removed) > 0 });
       }
 
-      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const id = clean(body.id, 64);
       if (!id) return res.status(400).json({ error: 'id doa tidak disertakan.' });
 
       // LREM butuh nilai persis seperti tersimpan, jadi cari barisnya dulu.
-      const [rows] = await pipeline([['LRANGE', KEY, 0, -1]]);
+      const [rows] = await pipeline([['LRANGE', key, 0, -1]]);
       const raw = (rows || []).find((row) => {
         try { return JSON.parse(row).id === id; } catch (e) { return false; }
       });
@@ -166,7 +214,7 @@ module.exports = async (req, res) => {
         return res.status(404).json({ error: 'Doa tidak ditemukan — mungkin sudah dihapus.' });
       }
 
-      const [removed] = await pipeline([['LREM', KEY, 1, raw]]);
+      const [removed] = await pipeline([['LREM', key, 1, raw]]);
       return res.status(200).json({ ok: true, removed: Number(removed) });
     }
 

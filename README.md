@@ -1,4 +1,4 @@
-# Undangan Tahlil 7 Hari — Anugerah Muhammad Rizky Yasin
+# Undangan Tahlil 40 Hari — Anugerah Muhammad Rizky Yasin
 
 Situs undangan satu halaman. **Tanpa framework, tanpa build step, tanpa dependency.**
 Buku tamu doa memakai satu serverless function + Upstash Redis — opsional, halaman
@@ -12,7 +12,7 @@ index.html      struktur & seluruh teks undangan
 styles.css      seluruh tampilan (warna, tipografi, layout)
 app.js          hitung mundur, tautan kalender, buku tamu  ← ubah CONFIG di sini
 admin.html      halaman moderasi, dibuka di /admin
-api/doa.js      endpoint buku tamu (GET baca, POST kirim, DELETE hapus)
+api/doa.js      endpoint buku tamu (GET baca, POST kirim, DELETE hapus/kosongkan)
 assets/         foto almarhum
 vercel.json     clean URL + cache header
 ```
@@ -68,8 +68,27 @@ Artinya halaman tidak pernah tampak rusak, apa pun kondisi backend-nya.
 - Honeypot: field tersembunyi yang hanya diisi bot → kiriman diabaikan diam-diam
 - Karakter kontrol dibuang; teks ditampilkan sebagai teks, bukan HTML
 - Menyimpan maks. 500 doa terakhir, menampilkan 100 terbaru
-- `DELETE` butuh header `Authorization: Bearer <ADMIN_TOKEN>`, dibandingkan
-  secara timing-safe
+- `DELETE` dan ekspor (`GET ?all=1`) butuh header `Authorization: Bearer <ADMIN_TOKEN>`,
+  dibandingkan secara timing-safe
+
+## Data per acara
+
+Tiap acara punya kunci Redis sendiri, didaftarkan di `DATASETS` pada `api/doa.js`:
+
+| Dataset | Kunci Redis | Status |
+|---|---|---|
+| `40hari` | `doa:anugerah-40hari` | aktif (`CURRENT`) — dibaca & ditulis halaman undangan |
+| `7hari` | `doa:anugerah-7hari` | arsip — hanya terlihat di `/admin` |
+
+Di `/admin` (setelah token diisi) pilih dataset, lalu:
+
+- **Unduh Excel** — semua doa dataset itu jadi `.xlsx` (kolom No, Waktu, Nama,
+  Doa & Ucapan, ID). Kalau pustaka Excel dari CDN gagal dimuat, jatuh ke `.csv`.
+- **Kosongkan Data** — menghapus kunci Redis dataset itu. Harus mengetik `HAPUS`
+  dulu, dan tidak bisa dibatalkan. Unduh dulu sebelum mengosongkan.
+
+Untuk acara berikutnya: tambah entri di `DATASETS`, ganti `CURRENT`, lalu ganti
+`storageKey` di `app.js`.
 
 ## Env var
 
@@ -98,7 +117,11 @@ Hitung mundur dan entri kalender ikut otomatis begitu nilai ini diubah.
 
 ## Catatan foto
 
-`assets/foto-almarhum.jpg` diberi nada monokrom hangat lewat CSS agar menyatu
-dengan palet halaman. Untuk memakai warna asli, hapus baris `filter:` pada
-`.profile__photo` di `styles.css`. Untuk mengganti foto, timpa file tersebut —
-potret 4:5 paling pas; framing diatur `object-position: 50% 30%`.
+`assets/foto-almarhum.png` (810×1012) sudah diolah sesuai desain: dipotong
+sebatas dada, desaturasi ~60% dengan nada sepia, bentuk kubah, dan tepi bawah
+memudar ke transparan. Karena itu `.profile__photo` tidak memakai `filter` atau
+`border-radius`. Mengganti foto berarti menyiapkan PNG dengan olahan yang sama.
+
+`assets/foto-almarhum.jpg` adalah versi yang sama di atas latar krem, hanya
+dipakai untuk pratinjau tautan (`og:image`) — WhatsApp menampilkan area
+transparan sebagai hitam.

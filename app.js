@@ -1,18 +1,18 @@
 /* ──────────────────────────────────────────────────────────────
-   Undangan Tahlil 7 Hari — logika halaman
+   Undangan Tahlil 40 Hari — logika halaman
    Semua yang perlu diubah ada di CONFIG di bawah ini.
    ────────────────────────────────────────────────────────────── */
 
 const CONFIG = {
   // Waktu acara, format ISO lengkap dengan zona waktu.
   // +08:00 = WITA, +07:00 = WIB, +09:00 = WIT.
-  eventISO: '2026-08-16T13:00:00+08:00',
+  eventISO: '2026-09-18T18:30:00+08:00',
   // Perkiraan lama acara (menit) — hanya dipakai untuk entri kalender.
   durationMinutes: 120,
-  calendarTitle: 'Tahlil 7 Hari — Anugerah Muhammad Rizky Yasin',
-  calendarLocation: 'Kediaman Keluarga Yasin, Rembang',
+  calendarTitle: 'Tahlil 40 Hari — Anugerah Muhammad Rizky Yasin',
+  calendarLocation: 'Kediaman Keluarga Yasin, Kel. Kumersot, Kec. Ranowulu, Kota Bitung',
   // Cadangan kalau /api/doa belum tersambung ke Upstash.
-  storageKey: 'doa-anugerah-7hari-v2',
+  storageKey: 'doa-anugerah-40hari',
   maxStored: 200,
   // Doa yang selalu tampil paling bawah, dari keluarga.
   seedMessages: [

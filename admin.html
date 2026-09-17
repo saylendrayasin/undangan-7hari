@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
-<title>Moderasi Doa — Undangan Tahlil 7 Hari</title>
+<title>Moderasi Doa — Undangan Tahlil</title>
 
 <style>
   :root {
@@ -30,6 +30,11 @@
   label { display: block; font-size: 12px; letter-spacing: .1em;
           text-transform: uppercase; color: var(--gold-mute); margin-bottom: 8px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  select {
+    min-height: 44px; padding: 0 12px; font-size: 15px; font-family: inherit;
+    border: 1px solid rgba(34,48,42,.2); background: #fff; color: var(--ink);
+  }
+  .hint { margin: 10px 0 0; font-size: 13px; color: var(--ink-mute); }
   input[type="password"] {
     flex: 1 1 240px; min-height: 44px; padding: 0 12px; font-size: 15px;
     border: 1px solid rgba(34,48,42,.2); background: #fff; color: var(--ink);
@@ -79,6 +84,19 @@
     <p class="status" id="status" hidden></p>
   </div>
 
+  <div class="panel">
+    <label for="dataset">Data doa</label>
+    <div class="row">
+      <select id="dataset">
+        <option value="40hari">Tahlil 40 Hari (aktif)</option>
+        <option value="7hari">Tahlil 7 Hari (lama)</option>
+      </select>
+      <button id="export" type="button">Unduh Excel</button>
+      <button id="clear" type="button" class="danger">Kosongkan Data</button>
+    </div>
+    <p class="hint">Unduh dulu sebelum mengosongkan — data yang dikosongkan tidak bisa dikembalikan.</p>
+  </div>
+
   <div class="bar">
     <span id="count">—</span>
     <span>Terbaru di atas</span>
@@ -107,11 +125,32 @@ function formatTime(ts) {
   } catch (e) { return ''; }
 }
 
+const dataset = () => $('dataset').value;
+const DATASET_LABEL = { '40hari': 'Tahlil 40 Hari', '7hari': 'Tahlil 7 Hari' };
+
+// Dengan token: semua doa dari dataset terpilih. Tanpa token: hanya
+// daftar publik (dataset aktif, 100 terbaru).
+async function fetchMessages() {
+  const url = token ? '/api/doa?all=1&set=' + encodeURIComponent(dataset()) : '/api/doa';
+  const headers = { Accept: 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+
+  const res = await fetch(url, { headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Gagal memuat daftar doa.');
+  return data;
+}
+
 async function load() {
   setStatus('Memuat…');
+  if (!token && dataset() !== '40hari') {
+    setStatus('Isi token moderator dulu untuk melihat data lama.', true);
+    $('list').replaceChildren();
+    $('count').textContent = '—';
+    return;
+  }
   try {
-    const res = await fetch('/api/doa', { headers: { Accept: 'application/json' } });
-    const data = await res.json();
+    const data = await fetchMessages();
 
     if (!data.configured) {
       setStatus('Upstash belum tersambung, jadi belum ada doa tersimpan di server.', true);
@@ -123,7 +162,7 @@ async function load() {
     render(data.messages || []);
     setStatus('');
   } catch (e) {
-    setStatus('Gagal memuat daftar doa.', true);
+    setStatus(e.message || 'Gagal memuat daftar doa.', true);
   }
 }
 
@@ -182,7 +221,7 @@ async function remove(message, btn) {
     const res = await fetch('/api/doa', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ id: message.id })
+      body: JSON.stringify({ id: message.id, set: dataset() })
     });
     const data = await res.json().catch(() => ({}));
 
@@ -200,13 +239,116 @@ async function remove(message, btn) {
   }
 }
 
+/* ── Unduh Excel ─────────────────────────────────────────────── */
+
+const XLSX_SRC = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = XLSX_SRC;
+    s.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error('XLSX kosong')));
+    s.onerror = () => reject(new Error('Gagal memuat pustaka Excel'));
+    document.head.append(s);
+  });
+}
+
+// Cadangan kalau CDN tak terjangkau: CSV yang tetap bisa dibuka Excel.
+function downloadCsv(rows, filename) {
+  const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = rows.map((r) => r.map(esc).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function exportExcel(btn) {
+  if (!token) { setStatus('Isi token moderator dulu, lalu tekan Buka.', true); return; }
+
+  btn.disabled = true;
+  setStatus('Menyiapkan file…');
+  try {
+    const data = await fetchMessages();
+    const messages = data.messages || [];
+    if (!messages.length) { setStatus('Tidak ada doa untuk diunduh.', true); return; }
+
+    // Urut dari yang paling awal masuk.
+    const rows = [['No', 'Waktu', 'Nama', 'Doa & Ucapan', 'ID']].concat(
+      messages.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0)).map((m, i) => [i + 1, formatTime(m.ts), m.name, m.text, m.id || ''])
+    );
+    const base = 'doa-' + dataset() + '-' + new Date().toISOString().slice(0, 10);
+
+    try {
+      const XLSX = await loadXlsx();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 24 }, { wch: 70 }, { wch: 38 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, DATASET_LABEL[dataset()] || 'Doa');
+      XLSX.writeFile(wb, base + '.xlsx');
+      setStatus(messages.length + ' doa diunduh sebagai ' + base + '.xlsx');
+    } catch (e) {
+      downloadCsv(rows, base + '.csv');
+      setStatus('Pustaka Excel gagal dimuat, jadi diunduh sebagai CSV (' + base + '.csv).');
+    }
+  } catch (e) {
+    setStatus(e.message || 'Gagal mengunduh.', true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── Kosongkan data ──────────────────────────────────────────── */
+
+async function clearAll(btn) {
+  if (!token) { setStatus('Isi token moderator dulu, lalu tekan Buka.', true); return; }
+
+  const label = DATASET_LABEL[dataset()] || dataset();
+  const typed = prompt(
+    'Semua doa "' + label + '" akan dihapus permanen dari Upstash.\n' +
+    'Pastikan sudah Unduh Excel.\n\nKetik HAPUS untuk melanjutkan:'
+  );
+  if (typed === null) return;
+  if (typed.trim().toUpperCase() !== 'HAPUS') {
+    setStatus('Dibatalkan — teks konfirmasi tidak cocok.', true);
+    return;
+  }
+
+  btn.disabled = true;
+  setStatus('Mengosongkan…');
+  try {
+    const res = await fetch('/api/doa', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ clear: true, set: dataset() })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { setStatus(data.error || 'Gagal mengosongkan.', true); return; }
+
+    await load();
+    setStatus(data.cleared ? 'Data "' + label + '" sudah dikosongkan.' : 'Data "' + label + '" memang sudah kosong.');
+  } catch (e) {
+    setStatus('Tidak dapat terhubung ke server.', true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 $('unlock').addEventListener('click', () => {
   token = $('token').value.trim();
   sessionStorage.setItem(KEY, token);
   setStatus(token ? 'Token disimpan untuk sesi ini.' : 'Token dikosongkan.');
+  if (token) load();
 });
 
 $('reload').addEventListener('click', load);
+$('dataset').addEventListener('change', load);
+$('export').addEventListener('click', (e) => exportExcel(e.currentTarget));
+$('clear').addEventListener('click', (e) => clearAll(e.currentTarget));
 
 load();
 </script>
